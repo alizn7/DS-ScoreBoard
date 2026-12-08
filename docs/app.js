@@ -3,6 +3,7 @@ const FORM_LENGTH = 5;
 const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹", AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
 const fa = n => (typeof n === "number" ? n.toLocaleString("fa-IR", {maximumFractionDigits: 2}) : n);
+const faPlain = n => n.toLocaleString("fa-IR", {useGrouping: false});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const toLatin = s => String(s).replace(/[۰-۹]/g, d => FA_DIGITS.indexOf(d)).replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d));
 
@@ -158,25 +159,83 @@ function renderBoard(){
     <section class="rest" aria-label="سایر دانشجویان"><div class="rows">${rest.map(x => rowHTML(x, board, false)).join("")}</div></section>` : ""}`;
 }
 
-function renderGuide(){
-  const rows = CFG.leaguePoints.map(p => `<tr>
-    <td>${p.medal ? `<span class="emoji" aria-hidden="true">${p.medal}</span> ` : ""}نفر ${fa(p.ranks[0])} و ${fa(p.ranks[1])}</td>
-    <td class="num">${fa(p.percent)}٪</td>
-    <td class="num"><b>${fa(p.points)}</b></td>
-  </tr>`).join("");
-  document.getElementById("points").innerHTML =
-    `<thead><tr><th>رتبه</th><th>ضریب</th><th>نمره</th></tr></thead><tbody>${rows}</tbody>`;
+const sumPts = list => list.reduce((t, c) => t + c.points, 0);
 
-  document.getElementById("checkpoints").innerHTML = CFG.checkpoints.map(c => {
-    const known = c.points != null;
-    return `<div class="cp${known ? "" : " cp-pending"}">
-      <div class="cp-title">${esc(c.title)}</div>
-      <div class="cp-value num">${known ? fa(c.points) + " نمره" : "به‌زودی اعلام می‌شود"}</div>
+function renderGuide(){
+  const N = fa(CFG.topSize);
+  document.getElementById("points-intro").textContent =
+    `${N} نفر برتر جدول «مجموع» بر اساس رتبه‌شان این نمره را می‌گیرند:`;
+  document.getElementById("points").innerHTML =
+    `<thead><tr><th>رتبه</th><th>ضریب</th><th>نمره</th></tr></thead><tbody>` +
+    CFG.leaguePoints.map((p, i) => `<tr style="--r:${i}">
+      <td>${p.medal ? `<span class="emoji" aria-hidden="true">${p.medal}</span> ` : ""}نفر ${p.ranks.map(fa).join(" و ")}</td>
+      <td class="num">${fa(p.percent)}٪</td>
+      <td class="num"><b>${fa(p.points)}</b></td>
+    </tr>`).join("") + "</tbody>";
+
+  const cps = CFG.checkpoints;
+  const ready = cps.length && cps.every(c => c.at != null && c.points != null);
+  document.getElementById("cp-intro").textContent =
+    `اگر جزو ${N} نفر برتر نیستید، هنوز می‌توانید نمره بگیرید. وقتی امتیاز کل‌تان به هر چک‌پوینت برسد، نمره‌ی آن را می‌گیرید.`;
+  document.getElementById("checkpoints").innerHTML = cps.map((c, i) => {
+    const known = c.at != null && c.points != null;
+    return `<div class="cp${known ? "" : " cp-pending"}" style="--r:${i}">
+      <div class="cp-title"><span class="cp-step num">${fa(i + 1)}</span>${esc(c.title)}</div>
+      ${known
+        ? `<div class="cp-value num">${faPlain(c.at)} <small>امتیاز</small></div><div class="cp-gain num">+${fa(c.points)} نمره</div>`
+        : `<div class="cp-value num">به‌زودی اعلام می‌شود</div>`}
       ${c.date ? `<div class="cp-meta">${esc(c.date)}</div>` : ""}
       ${c.note ? `<p class="cp-note">${esc(c.note)}</p>` : ""}
     </div>`;
   }).join("");
+
+  const rules = [`${N} نفر برتر نمره‌ی چک‌پوینت نمی‌گیرند. نمره‌ی آن‌ها همان نمره‌ی رتبه‌شان است.`];
+  if (ready) {
+    rules.push(`نمره‌ی چک‌پوینت‌ها روی هم جمع می‌شود. سقف آن ${fa(sumPts(cps))} نمره است.`);
+    if (cps.length > 1) {
+      const two = cps.slice(0, 2);
+      rules.push(`مثال: با ${faPlain(two[1].at)} امتیاز، ${two.map(c => fa(c.points)).join(" + ")} = ${fa(sumPts(two))} نمره می‌گیرید.`);
+    }
+  }
+  rules.push("ملاک، امتیاز کل در جدول «مجموع» در پایان ترم است.");
+  document.getElementById("cp-rules").innerHTML = rules.map(r => `<li>${esc(r)}</li>`).join("");
+
+  document.getElementById("read-rules").innerHTML = [
+    "«مجموع» جمع نمره همه تمرین‌ها و پروژه‌هاست. هر تب دیگر رتبه‌بندی همان تمرین را نشان می‌دهد.",
+    `قاب طلایی دور ${N} نفر برتر است. خط‌چین زیر آن نشان می‌دهد چند امتیاز تا ورود به این جمع مانده.`,
+    "افراد هم‌امتیاز رتبه‌ی یکسان دارند.",
+    "تغییر رتبه در «مجموع» نسبت به جدول قبل از آخرین تمرین است و در هر تمرین نسبت به تمرین قبلی.",
+    "روی اسم هر نفر بزنید تا نمره و رتبه‌اش در همه تمرین‌ها باز شود."
+  ].map(r => `<li>${esc(r)}</li>`).join("");
 }
+
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Blocks fade in as the guide scrolls into view; arriving by link also pulses the frame.
+function setupGuideMotion(){
+  const guide = document.getElementById("guide");
+  if (reduceMotion() || !("IntersectionObserver" in window)) return;
+  guide.classList.add("reveal");
+  const io = new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting)) { guide.classList.add("in"); io.disconnect(); }
+  }, {threshold: 0.08});
+  io.observe(guide);
+}
+
+function goTo(id){
+  const el = document.getElementById(id);
+  el.scrollIntoView({behavior: reduceMotion() ? "auto" : "smooth", block: "start"});
+  if (id !== "guide") return;
+  el.classList.add("in");
+  el.classList.remove("arrive");
+  void el.offsetWidth;
+  el.classList.add("arrive");
+}
+
+document.querySelectorAll('a[href="#guide"], a[href="#top"]').forEach(a => a.addEventListener("click", e => {
+  e.preventDefault();
+  goTo(a.getAttribute("href").slice(1));
+}));
 
 const fmtDate = d => new Date(d).toLocaleString("fa-IR", {dateStyle: "long", timeStyle: "short", timeZone: "Asia/Tehran"});
 
@@ -209,6 +268,7 @@ async function load(){
   const h = location.hash.slice(1);
   if (h && (h === "total" || data.items.some(it => it.slug === h))) active = h;
   renderBoard();
+  if (h === "guide") goTo("guide");
 }
 
 function currentTheme(){
@@ -240,8 +300,9 @@ document.getElementById("board").addEventListener("click", e => {
 
 document.getElementById("me").addEventListener("input", () => {
   renderBoard();
-  document.querySelector(".row.me")?.scrollIntoView({block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  document.querySelector(".row.me")?.scrollIntoView({block: "center", behavior: reduceMotion() ? "auto" : "smooth"});
 });
 
 renderGuide();
+setupGuideMotion();
 load();

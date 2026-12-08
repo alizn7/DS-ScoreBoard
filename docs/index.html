@@ -12,7 +12,7 @@
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
+  <header class="top" id="top">
     <div class="topbar">
       <div class="eyebrow">جدول رتبه‌بندی</div>
       <button class="theme-toggle" id="theme" type="button" aria-label="تغییر حالت روشن و تاریک" title="حالت روشن / تاریک">
@@ -23,7 +23,7 @@
     <h1 id="title">ساختمان داده</h1>
     <div class="meta">
       <span>آخرین بروزرسانی: <b id="updated" class="num">—</b></span>
-      <a class="guide-link" href="#guide">راهنما و نحوه نمره‌دهی</a>
+      <a class="guide-link" href="#guide">راهنما و نحوه نمره‌دهی <span class="arrow" aria-hidden="true">↓</span></a>
     </div>
   </header>
 
@@ -39,27 +39,30 @@
   </div>
 
   <section class="guide" id="guide" aria-labelledby="guide-title">
-    <h2 id="guide-title">راهنما</h2>
+    <div class="guide-head">
+      <h2 id="guide-title">راهنما</h2>
+      <p>چطور از لیگ نمره بگیرید.</p>
+    </div>
 
-    <div class="guide-block">
+    <div class="guide-block" style="--i:0">
       <h3>نمره لیگ</h3>
-      <p>نمره‌ی هر دانشجو بر اساس رتبه‌ی او در جدول لیگ به شکل زیر محاسبه می‌شود:</p>
+      <p id="points-intro"></p>
       <div class="table-scroll"><table class="points" id="points"></table></div>
     </div>
 
-    <div class="guide-block">
+    <div class="guide-block" style="--i:1">
       <h3>چک‌پوینت‌ها</h3>
+      <p id="cp-intro"></p>
       <div class="checkpoints" id="checkpoints"></div>
+      <ul class="cp-rules" id="cp-rules"></ul>
     </div>
 
-    <div class="guide-block">
+    <div class="guide-block" style="--i:2">
       <h3>خواندن جدول</h3>
-      <ul>
-        <li>«مجموع» جمع نمره همه تمرین‌ها و پروژه‌هاست. هر تب دیگر رتبه‌بندی همان تمرین را نشان می‌دهد.</li>
-        <li>تغییر رتبه در «مجموع» نسبت به جدول قبل از آخرین تمرین است و در هر تمرین نسبت به تمرین قبلی.</li>
-        <li>روی اسم هر نفر بزنید تا نمره و رتبه‌اش در همه تمرین‌ها باز شود.</li>
-      </ul>
+      <ul id="read-rules"></ul>
     </div>
+
+    <a class="back-top" href="#top">بازگشت به جدول <span aria-hidden="true">↑</span></a>
   </section>
 </div>
 <script src="config.js"></script>
